@@ -1,0 +1,639 @@
+
+		<html>
+			<head>
+				<title>Bias factorized ChromBPNet training and quality check report</title>
+			</head>	
+			<body>
+				<h3>Bias factorized ChromBPNet training and quality check report</h3>
+			</body>
+			<body>
+			    <style> 
+  				    table.dataframe, th, td {font-size:11pt; border:1px solid black; border-collapse:collapse; text-align:center;}
+ 				   th, td {padding: 5px;}
+			    </style>
+			    <style> 
+  				    table.new {font-size:11pt; border:1px solid black; width:100% ; border-collapse:collapse; text-align:center;}
+ 				   th, td {padding: 5px;}
+			    </style>
+			</body>
+			
+			<body style="font-size:20px;">
+				<h3>Preprocessing report</h3>
+				<p>The image below should look closely like a Tn5 or DNase bias enzyme motif. </p>
+				<img src=./bw_shift_qc.png style="max-width: 60%;">
+				<h3>Bias model performance in peaks</h3>
+				<p><b> Counts Metrics: </b> 	The pearsonr in peaks should be greater than -0.3 (otherwise the bias model could potentially be capturing AT bias).  	MSE (Mean Squared Error) will be high in peaks. <br> <br> <b> Profile Metrics:</b>  Median JSD (Jensen Shannon Divergence between observed and predicted) lower the better. 	Median norm JSD is median of the min-max normalized JSD where min JSD is the worst case JSD i.e JSD of observed with uniform profile and 	max JSD is the best case JSD i.e 0. Median norm JSD is higher the better. Both JSD and median norm JSD are sensitive to read-depth. 	Higher read-depth results in better metrics. 	<br> 	<br> 	<b> What to do if your pearsonr in peaks is less than -0.3? </b> 	In the range of -0.3 to -0.5 please be wary of your chrombpnet_wo_bias.h5 TFModisco results showing lots of GC rich motifs (> 3 in the top-10). If this is not the case 	you can continue using the chrombpnet_wo_bias.h5. If you end up seeing a lot of GC rich motifs it is likely that bias model has learnt a different GC distribution than your GC-content in peaks. 	If you are transferring a bias model from a different sample you can consider using a different bias model or <a href="https://github.com/kundajelab/chrombpnet/wiki/Bias-model-training">training a bias model</a> for this sample. 	If you have trained a bias model for this sample and encounter this you might have to  	increase the bias_threshold_factor argument input to the <em>chrombpnet bias pipeline</em> or <em>chrombpnet bias train</em> command used in training the bias model 	and retrain a new bias model. For more intuition about this argument refer to the <a href="https://github.com/kundajelab/chrombpnet/wiki/FAQ">FAQ</a> section in wiki. 	If the value is less than -0.5 the pipline will automatically throw an error.</p>
+				<table border="1" class="dataframe mystyle">
+  <thead>
+    <tr style="text-align: center;">
+      <th></th>
+      <th>peaks.pearsonr</th>
+      <th>peaks.mse</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>counts_metrics</th>
+      <td>-0.078656</td>
+      <td>9.219253</td>
+    </tr>
+  </tbody>
+</table>
+				<table border="1" class="dataframe mystyle">
+  <thead>
+    <tr style="text-align: center;">
+      <th></th>
+      <th>peaks.median_jsd</th>
+      <th>peaks.median_norm_jsd</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>profile_metrics</th>
+      <td>0.376364</td>
+      <td>0.398542</td>
+    </tr>
+  </tbody>
+</table>
+			</body>
+			<body style="font-size:20px;">
+				<h3>Training report</h3>
+				<p>The val loss (validation loss) will decrease and saturate after a few epochs.</p>
+				<img src=./epoch_loss.png class="center", style="max-width: 20%">
+			</body>
+
+		
+			
+			<body style="font-size:20px;">
+				<h3>ChromBPNet model performance in peaks</h3>
+				<p><b> Counts Metrics: </b> The pearsonr in peaks should be greater than 0.5 (higher the better). 	MSE (Mean Squared Error) will be low in peaks. <br> <br> <b> Profile Metrics:</b>  Median JSD (Jensen Shannon Divergence between observed and predicted) lower the better. 	Median norm JSD is median of the min-max normalized JSD where min JSD is the worst case JSD i.e JSD of observed with uniform profile and 	max JSD is the best case JSD i.e 0. Median norm JSD is higher the better. Both JSD and median norm JSD are sensitive to read-depth. 	Higher read-depth results in better metrics.</p>
+				<table border="1" class="dataframe mystyle">
+  <thead>
+    <tr style="text-align: center;">
+      <th></th>
+      <th>peaks.pearsonr</th>
+      <th>peaks.mse</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>counts_metrics</th>
+      <td>0.665062</td>
+      <td>0.299842</td>
+    </tr>
+  </tbody>
+</table>
+				<table border="1" class="dataframe mystyle">
+  <thead>
+    <tr style="text-align: center;">
+      <th></th>
+      <th>peaks.median_jsd</th>
+      <th>peaks.median_norm_jsd</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>profile_metrics</th>
+      <td>0.393302</td>
+      <td>0.374908</td>
+    </tr>
+  </tbody>
+</table>
+			</body>	
+			
+					<body>	
+						<h3>ChromBPNet marginal footprints on tn5 motifs</h3>
+						<p>The marginal footprints are the response of the ChromBPNet no bias model to the hetergenous bias motifs. 	If the bias correction is complete the max of the profiles below should be below 0.003 on all the 	bias motifs. </p>
+						<p>For your convenience we calculate here the average of the max of the profiles: 0.014 And the model according to this is <b>uncorrected</b> 	<br> 	<br> 	<b> What to do if your model looks uncorrected (i.e max of profiles is greater than 0.003)? </b> <br> 	Look at the motifs below captured by TFModisco and you should be able to see motifs that closely look like the bias motifs showing incomplete bias correction. 	This indicates that your bias model was not completely capturing the response of the bias. We recommend that you 	use a different pre-trained bias model. For more intuition on choosing the correct pre-trained model or retraining your bias model refer to 	<a href="https://github.com/kundajelab/chrombpnet/wiki/FAQ">FAQ</a> section in wiki.</p>	
+						<table>
+						 <thead>
+							<tr>		
+								<td>tn5 motif 1</td>
+								<td>tn5 motif 2</td>
+								<td>tn5 motif 3</td>
+								<td>tn5 motif 4</td>
+								<td>tn5 motif 5</td>
+							</tr>
+						  </thead>
+						<tbody>	
+							<tr>		
+								<td><img src=./chrombpnet_nobias.tn5_1.footprint.png class="cover" style="width: 100%; display: block;"></td>
+								<td><img src=./chrombpnet_nobias.tn5_2.footprint.png class="cover" style="width: 100%; display: block;"></td>
+								<td><img src=./chrombpnet_nobias.tn5_3.footprint.png class="cover" style="width: 100%; display: block;"></td>
+								<td><img src=./chrombpnet_nobias.tn5_4.footprint.png class="cover" style="width: 100%; display: block;"></td>
+								<td><img src=./chrombpnet_nobias.tn5_5.footprint.png class="cover" style="width: 100%; display: block;"></td>
+							</tr>
+						</tbody>
+						</table>
+					</body>
+					
+				<body style="font-size:20px;">
+					<h3>TFModisco motifs learnt from ChromBPNet after bias correction (chrombpnet_nobias.h5) model</h3>
+					<p><b> TFModisco motifs generated from profile contribution scores of the ChromBPNet after bias correction model. </b> 	cwm_fwd, cwm_rev are the forward and reverse complemented consolidated motifs from contribution scores in subset of random peaks. 	These CWM motifs should be free from any bias motifs and should contain only Transcription Factor (TF) motifs.	For each of these motifs, we use TOMTOM to find the top-3 closest matches (match_0, match_1, match_2) from a database consisting of both 	MEME TF motifs and heterogenous enzyme bias motifs that we have repeatedly seen in our datasets.  	The qvals (qval0,qval1,qval2) should be low (< 0.0001) for most of the closest TF motif hits (i.e indicating that the closest match is the correct match) - this is also generally 	verifiable by eye as the closest match will look closely like the CWMs (atleast part of it in case of heterodimers). All the motifs in the list should look nothing like the enzyme bias motif. 	<br> 	<br> 	<b> What to do if you find an obvious bias motif in the list? </b> <br>     This indicates that your bias model was not completely capturing the response of the bias. We recommend that you 	use a different pre-trained bias model. For more intuition on choosing the correct pre-trained model or retraining your bias model refer to 	<a href="https://github.com/kundajelab/chrombpnet/wiki/FAQ">FAQ</a> section in wiki. 	<br> 	<br> 	<b> What to do if you find an obvious bias motif in the list? </b> <br></p>
+				</body>
+				<body>
+					 <table border="1" class="new">
+  <thead>
+    <tr style="text-align: right;">
+      <th>pattern</th>
+      <th>NumSeqs</th>
+      <th>cwm_fwd</th>
+      <th>cwm_rev</th>
+      <th>match0</th>
+      <th>qval0</th>
+      <th>match0_logo</th>
+      <th>match1</th>
+      <th>qval1</th>
+      <th>match1_logo</th>
+      <th>match2</th>
+      <th>qval2</th>
+      <th>match2_logo</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>pos__0</td>
+      <td>7904</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_0.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_0.cwm.rev.png" width="240", class="cover" ></td>
+      <td>NR1I2_HUMAN.H11MO.0.C</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/NR1I2_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>NR1I2_MOUSE.H11MO.0.C</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/NR1I2_MOUSE.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>RARA_MOUSE.H11MO.0.A</td>
+      <td>1.000000</td>
+      <td><img src="./modisco_profile/RARA_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__1</td>
+      <td>3224</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_1.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_1.cwm.rev.png" width="240", class="cover" ></td>
+      <td>RARG_nuclearreceptor_1</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/RARG_nuclearreceptor_1.png" width="240", class="cover" ></td>
+      <td>HSF1_MOUSE.H11MO.0.A</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/HSF1_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>ONECUT3_CUT_1</td>
+      <td>1.000000</td>
+      <td><img src="./modisco_profile/ONECUT3_CUT_1.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__2</td>
+      <td>1936</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_2.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_2.cwm.rev.png" width="240", class="cover" ></td>
+      <td>ZNF384_MA1125.1</td>
+      <td>8.371100e-03</td>
+      <td><img src="./modisco_profile/ZNF384_MA1125.1.png" width="240", class="cover" ></td>
+      <td>SRY_HUMAN.H11MO.0.B</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/SRY_HUMAN.H11MO.0.B.png" width="240", class="cover" ></td>
+      <td>SRY_MOUSE.H11MO.0.B</td>
+      <td>1.000000</td>
+      <td><img src="./modisco_profile/SRY_MOUSE.H11MO.0.B.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__3</td>
+      <td>1275</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_3.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_3.cwm.rev.png" width="240", class="cover" ></td>
+      <td>PRDM6_HUMAN.H11MO.0.C</td>
+      <td>1.782080e-02</td>
+      <td><img src="./modisco_profile/PRDM6_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>ZNF384_MA1125.1</td>
+      <td>1.782080e-02</td>
+      <td><img src="./modisco_profile/ZNF384_MA1125.1.png" width="240", class="cover" ></td>
+      <td>FOXJ3_HUMAN.H11MO.0.A</td>
+      <td>0.057436</td>
+      <td><img src="./modisco_profile/FOXJ3_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__4</td>
+      <td>1014</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_4.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_4.cwm.rev.png" width="240", class="cover" ></td>
+      <td>COT2_MOUSE.H11MO.0.A</td>
+      <td>5.060920e-01</td>
+      <td><img src="./modisco_profile/COT2_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>RUNX2_HUMAN.H11MO.0.A</td>
+      <td>5.060920e-01</td>
+      <td><img src="./modisco_profile/RUNX2_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>ZN667_HUMAN.H11MO.0.C</td>
+      <td>0.506092</td>
+      <td><img src="./modisco_profile/ZN667_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__5</td>
+      <td>602</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_5.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_5.cwm.rev.png" width="240", class="cover" ></td>
+      <td>NR2F1_MA0017.2</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/NR2F1_MA0017.2.png" width="240", class="cover" ></td>
+      <td>NR2F1_nuclearreceptor_4</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/NR2F1_nuclearreceptor_4.png" width="240", class="cover" ></td>
+      <td>TFE2_HUMAN.H11MO.0.A</td>
+      <td>1.000000</td>
+      <td><img src="./modisco_profile/TFE2_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__6</td>
+      <td>260</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_6.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_6.cwm.rev.png" width="240", class="cover" ></td>
+      <td>ZNF384_MA1125.1</td>
+      <td>9.197260e-02</td>
+      <td><img src="./modisco_profile/ZNF384_MA1125.1.png" width="240", class="cover" ></td>
+      <td>STAT1_MOUSE.H11MO.0.A</td>
+      <td>1.450290e-01</td>
+      <td><img src="./modisco_profile/STAT1_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>FOXJ3_HUMAN.H11MO.0.A</td>
+      <td>0.145029</td>
+      <td><img src="./modisco_profile/FOXJ3_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__7</td>
+      <td>202</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_7.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_7.cwm.rev.png" width="240", class="cover" ></td>
+      <td>ZN394_HUMAN.H11MO.0.C</td>
+      <td>8.675410e-04</td>
+      <td><img src="./modisco_profile/ZN394_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>ZN502_HUMAN.H11MO.0.C</td>
+      <td>1.243610e-02</td>
+      <td><img src="./modisco_profile/ZN502_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>SMCA5_MOUSE.H11MO.0.C</td>
+      <td>0.340828</td>
+      <td><img src="./modisco_profile/SMCA5_MOUSE.H11MO.0.C.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__8</td>
+      <td>166</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_8.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_8.cwm.rev.png" width="240", class="cover" ></td>
+      <td>NR2F1_MA0017.2</td>
+      <td>7.742560e-01</td>
+      <td><img src="./modisco_profile/NR2F1_MA0017.2.png" width="240", class="cover" ></td>
+      <td>NR2F1_nuclearreceptor_4</td>
+      <td>7.742560e-01</td>
+      <td><img src="./modisco_profile/NR2F1_nuclearreceptor_4.png" width="240", class="cover" ></td>
+      <td>COT2_HUMAN.H11MO.0.A</td>
+      <td>1.000000</td>
+      <td><img src="./modisco_profile/COT2_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__9</td>
+      <td>93</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_9.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_9.cwm.rev.png" width="240", class="cover" ></td>
+      <td>Rxrb.mouse_nuclearreceptor_1</td>
+      <td>3.488730e-01</td>
+      <td><img src="./modisco_profile/Rxrb.mouse_nuclearreceptor_1.png" width="240", class="cover" ></td>
+      <td>RXRG_nuclearreceptor_3</td>
+      <td>3.488730e-01</td>
+      <td><img src="./modisco_profile/RXRG_nuclearreceptor_3.png" width="240", class="cover" ></td>
+      <td>RXRB_MA0855.1</td>
+      <td>0.348873</td>
+      <td><img src="./modisco_profile/RXRB_MA0855.1.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__10</td>
+      <td>88</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_10.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_10.cwm.rev.png" width="240", class="cover" ></td>
+      <td>PRDM1_C2H2_1</td>
+      <td>2.564770e-01</td>
+      <td><img src="./modisco_profile/PRDM1_C2H2_1.png" width="240", class="cover" ></td>
+      <td>PRDM1_HUMAN.H11MO.0.A</td>
+      <td>2.564770e-01</td>
+      <td><img src="./modisco_profile/PRDM1_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>PRDM1_MOUSE.H11MO.0.A</td>
+      <td>0.256477</td>
+      <td><img src="./modisco_profile/PRDM1_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__11</td>
+      <td>68</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_11.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_11.cwm.rev.png" width="240", class="cover" ></td>
+      <td>NFATC1_NFAT_1</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/NFATC1_NFAT_1.png" width="240", class="cover" ></td>
+      <td>NaN</td>
+      <td>NaN</td>
+      <td><img src="NA" width="240", class="cover" ></td>
+      <td>NaN</td>
+      <td>NaN</td>
+      <td><img src="NA" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__12</td>
+      <td>54</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_12.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_12.cwm.rev.png" width="240", class="cover" ></td>
+      <td>ZN331_HUMAN.H11MO.0.C</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/ZN331_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>RORA_nuclearreceptor_1</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/RORA_nuclearreceptor_1.png" width="240", class="cover" ></td>
+      <td>NaN</td>
+      <td>NaN</td>
+      <td><img src="NA" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__13</td>
+      <td>27</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_13.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_13.cwm.rev.png" width="240", class="cover" ></td>
+      <td>SOX2_MOUSE.H11MO.0.A</td>
+      <td>2.822020e-01</td>
+      <td><img src="./modisco_profile/SOX2_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>ZNF384_MA1125.1</td>
+      <td>2.823390e-01</td>
+      <td><img src="./modisco_profile/ZNF384_MA1125.1.png" width="240", class="cover" ></td>
+      <td>NANOG_MOUSE.H11MO.0.A</td>
+      <td>0.282339</td>
+      <td><img src="./modisco_profile/NANOG_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>pos__14</td>
+      <td>20</td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_14.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/pos_patterns.pattern_14.cwm.rev.png" width="240", class="cover" ></td>
+      <td>RXRB_HUMAN.H11MO.0.C</td>
+      <td>9.524820e-01</td>
+      <td><img src="./modisco_profile/RXRB_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>RXRB_MOUSE.H11MO.0.C</td>
+      <td>9.524820e-01</td>
+      <td><img src="./modisco_profile/RXRB_MOUSE.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>THA_HUMAN.H11MO.0.C</td>
+      <td>0.952482</td>
+      <td><img src="./modisco_profile/THA_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__0</td>
+      <td>1299</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_0.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_0.cwm.rev.png" width="240", class="cover" ></td>
+      <td>GRHL2_MOUSE.H11MO.0.A</td>
+      <td>1.087010e-06</td>
+      <td><img src="./modisco_profile/GRHL2_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>GRHL2_HUMAN.H11MO.0.A</td>
+      <td>3.558760e-06</td>
+      <td><img src="./modisco_profile/GRHL2_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>GRHL1_CP2_1</td>
+      <td>0.000022</td>
+      <td><img src="./modisco_profile/GRHL1_CP2_1.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__1</td>
+      <td>1056</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_1.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_1.cwm.rev.png" width="240", class="cover" ></td>
+      <td>FOSB_HUMAN.H11MO.0.A</td>
+      <td>1.049890e-05</td>
+      <td><img src="./modisco_profile/FOSB_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>FOSB_MOUSE.H11MO.0.A</td>
+      <td>1.049890e-05</td>
+      <td><img src="./modisco_profile/FOSB_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>JUN_HUMAN.H11MO.0.A</td>
+      <td>0.000010</td>
+      <td><img src="./modisco_profile/JUN_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__2</td>
+      <td>861</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_2.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_2.cwm.rev.png" width="240", class="cover" ></td>
+      <td>SP4_HUMAN.H11MO.0.A</td>
+      <td>6.849290e-05</td>
+      <td><img src="./modisco_profile/SP4_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>SP4_MOUSE.H11MO.0.B</td>
+      <td>6.849290e-05</td>
+      <td><img src="./modisco_profile/SP4_MOUSE.H11MO.0.B.png" width="240", class="cover" ></td>
+      <td>SP1_MA0079.3</td>
+      <td>0.000295</td>
+      <td><img src="./modisco_profile/SP1_MA0079.3.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__3</td>
+      <td>605</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_3.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_3.cwm.rev.png" width="240", class="cover" ></td>
+      <td>HOXC13_homeodomain_1</td>
+      <td>1.236580e-01</td>
+      <td><img src="./modisco_profile/HOXC13_homeodomain_1.png" width="240", class="cover" ></td>
+      <td>HOXA13_MA0650.1</td>
+      <td>1.236580e-01</td>
+      <td><img src="./modisco_profile/HOXA13_MA0650.1.png" width="240", class="cover" ></td>
+      <td>HOXA13_homeodomain_3</td>
+      <td>0.123658</td>
+      <td><img src="./modisco_profile/HOXA13_homeodomain_3.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__4</td>
+      <td>434</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_4.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_4.cwm.rev.png" width="240", class="cover" ></td>
+      <td>CTCF_MA0139.1</td>
+      <td>1.122060e-09</td>
+      <td><img src="./modisco_profile/CTCF_MA0139.1.png" width="240", class="cover" ></td>
+      <td>CTCF_HUMAN.H11MO.0.A</td>
+      <td>1.966330e-07</td>
+      <td><img src="./modisco_profile/CTCF_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>CTCF_MOUSE.H11MO.0.A</td>
+      <td>0.000002</td>
+      <td><img src="./modisco_profile/CTCF_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__5</td>
+      <td>337</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_5.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_5.cwm.rev.png" width="240", class="cover" ></td>
+      <td>E2F5_HUMAN.H11MO.0.B</td>
+      <td>1.100320e-01</td>
+      <td><img src="./modisco_profile/E2F5_HUMAN.H11MO.0.B.png" width="240", class="cover" ></td>
+      <td>E2F5_MOUSE.H11MO.0.B</td>
+      <td>1.100320e-01</td>
+      <td><img src="./modisco_profile/E2F5_MOUSE.H11MO.0.B.png" width="240", class="cover" ></td>
+      <td>E2F2_HUMAN.H11MO.0.B</td>
+      <td>0.456700</td>
+      <td><img src="./modisco_profile/E2F2_HUMAN.H11MO.0.B.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__6</td>
+      <td>213</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_6.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_6.cwm.rev.png" width="240", class="cover" ></td>
+      <td>NFIC_HUMAN.H11MO.0.A</td>
+      <td>8.109170e-05</td>
+      <td><img src="./modisco_profile/NFIC_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>NFIA_HUMAN.H11MO.0.C</td>
+      <td>1.906920e-03</td>
+      <td><img src="./modisco_profile/NFIA_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>NFIA_MOUSE.H11MO.0.C</td>
+      <td>0.001907</td>
+      <td><img src="./modisco_profile/NFIA_MOUSE.H11MO.0.C.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__7</td>
+      <td>199</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_7.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_7.cwm.rev.png" width="240", class="cover" ></td>
+      <td>NRF1_HUMAN.H11MO.0.A</td>
+      <td>8.400630e-07</td>
+      <td><img src="./modisco_profile/NRF1_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>NRF1_MOUSE.H11MO.0.A</td>
+      <td>4.711100e-06</td>
+      <td><img src="./modisco_profile/NRF1_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>NRF1_NRF_1</td>
+      <td>0.000007</td>
+      <td><img src="./modisco_profile/NRF1_NRF_1.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__8</td>
+      <td>175</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_8.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_8.cwm.rev.png" width="240", class="cover" ></td>
+      <td>SOX15_MA1152.1</td>
+      <td>7.938810e-01</td>
+      <td><img src="./modisco_profile/SOX15_MA1152.1.png" width="240", class="cover" ></td>
+      <td>FOXG1_forkhead_1</td>
+      <td>7.938810e-01</td>
+      <td><img src="./modisco_profile/FOXG1_forkhead_1.png" width="240", class="cover" ></td>
+      <td>SOX5_HUMAN.H11MO.0.C</td>
+      <td>0.793881</td>
+      <td><img src="./modisco_profile/SOX5_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__9</td>
+      <td>157</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_9.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_9.cwm.rev.png" width="240", class="cover" ></td>
+      <td>ZN394_HUMAN.H11MO.0.C</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/ZN394_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>ZN317_HUMAN.H11MO.0.C</td>
+      <td>1.000000e+00</td>
+      <td><img src="./modisco_profile/ZN317_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>TN5_4</td>
+      <td>1.000000</td>
+      <td><img src="./modisco_profile/TN5_4.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__10</td>
+      <td>148</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_10.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_10.cwm.rev.png" width="240", class="cover" ></td>
+      <td>NGN2_MOUSE.H11MO.0.C</td>
+      <td>6.809400e-01</td>
+      <td><img src="./modisco_profile/NGN2_MOUSE.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>CTCF_MA0139.1</td>
+      <td>6.809400e-01</td>
+      <td><img src="./modisco_profile/CTCF_MA0139.1.png" width="240", class="cover" ></td>
+      <td>ZIC2_MOUSE.H11MO.0.C</td>
+      <td>0.680940</td>
+      <td><img src="./modisco_profile/ZIC2_MOUSE.H11MO.0.C.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__11</td>
+      <td>113</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_11.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_11.cwm.rev.png" width="240", class="cover" ></td>
+      <td>NRF1_MA0506.1</td>
+      <td>3.790480e-01</td>
+      <td><img src="./modisco_profile/NRF1_MA0506.1.png" width="240", class="cover" ></td>
+      <td>NRF1_NRF_1</td>
+      <td>4.118570e-01</td>
+      <td><img src="./modisco_profile/NRF1_NRF_1.png" width="240", class="cover" ></td>
+      <td>ZBT14_HUMAN.H11MO.0.C</td>
+      <td>0.411857</td>
+      <td><img src="./modisco_profile/ZBT14_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__12</td>
+      <td>87</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_12.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_12.cwm.rev.png" width="240", class="cover" ></td>
+      <td>NDF2_MOUSE.H11MO.0.A</td>
+      <td>8.244670e-01</td>
+      <td><img src="./modisco_profile/NDF2_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>CTCF_C2H2_1</td>
+      <td>8.244670e-01</td>
+      <td><img src="./modisco_profile/CTCF_C2H2_1.png" width="240", class="cover" ></td>
+      <td>NGN2_MOUSE.H11MO.0.C</td>
+      <td>0.824467</td>
+      <td><img src="./modisco_profile/NGN2_MOUSE.H11MO.0.C.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__13</td>
+      <td>63</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_13.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_13.cwm.rev.png" width="240", class="cover" ></td>
+      <td>CTCFL_MA1102.1</td>
+      <td>9.235320e-02</td>
+      <td><img src="./modisco_profile/CTCFL_MA1102.1.png" width="240", class="cover" ></td>
+      <td>CTCFL_MOUSE.H11MO.0.A</td>
+      <td>9.235320e-02</td>
+      <td><img src="./modisco_profile/CTCFL_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>CTCFL_HUMAN.H11MO.0.A</td>
+      <td>0.092353</td>
+      <td><img src="./modisco_profile/CTCFL_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__14</td>
+      <td>53</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_14.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_14.cwm.rev.png" width="240", class="cover" ></td>
+      <td>CEBPB_bZIP_2</td>
+      <td>2.558960e-03</td>
+      <td><img src="./modisco_profile/CEBPB_bZIP_2.png" width="240", class="cover" ></td>
+      <td>CEBPD_MA0836.1</td>
+      <td>2.558960e-03</td>
+      <td><img src="./modisco_profile/CEBPD_MA0836.1.png" width="240", class="cover" ></td>
+      <td>CEBPD_bZIP_1</td>
+      <td>0.002559</td>
+      <td><img src="./modisco_profile/CEBPD_bZIP_1.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__15</td>
+      <td>31</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_15.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_15.cwm.rev.png" width="240", class="cover" ></td>
+      <td>ATF1_HUMAN.H11MO.0.B</td>
+      <td>6.356270e-04</td>
+      <td><img src="./modisco_profile/ATF1_HUMAN.H11MO.0.B.png" width="240", class="cover" ></td>
+      <td>CREM_HUMAN.H11MO.0.C</td>
+      <td>6.356270e-04</td>
+      <td><img src="./modisco_profile/CREM_HUMAN.H11MO.0.C.png" width="240", class="cover" ></td>
+      <td>CREM_MOUSE.H11MO.0.C</td>
+      <td>0.000636</td>
+      <td><img src="./modisco_profile/CREM_MOUSE.H11MO.0.C.png" width="240", class="cover" ></td>
+    </tr>
+    <tr>
+      <td>neg__16</td>
+      <td>21</td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_16.cwm.fwd.png" width="240", class="cover" ></td>
+      <td><img src="./modisco_profile/trimmed_logos/neg_patterns.pattern_16.cwm.rev.png" width="240", class="cover" ></td>
+      <td>NFYC_MOUSE.H11MO.0.B</td>
+      <td>1.949600e-04</td>
+      <td><img src="./modisco_profile/NFYC_MOUSE.H11MO.0.B.png" width="240", class="cover" ></td>
+      <td>NFYB_HUMAN.H11MO.0.A</td>
+      <td>1.949600e-04</td>
+      <td><img src="./modisco_profile/NFYB_HUMAN.H11MO.0.A.png" width="240", class="cover" ></td>
+      <td>NFYB_MOUSE.H11MO.0.A</td>
+      <td>0.000195</td>
+      <td><img src="./modisco_profile/NFYB_MOUSE.H11MO.0.A.png" width="240", class="cover" ></td>
+    </tr>
+  </tbody>
+</table>
+				</body>
+			
+	</html>
+		
