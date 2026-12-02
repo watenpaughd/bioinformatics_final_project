@@ -1,0 +1,15 @@
+{
+    "counts_metrics": {
+        "peaks": {
+            "spearmanr": -0.013980654636574729,
+            "pearsonr": -0.07865614432502097,
+            "mse": 9.219252952719824
+        }
+    },
+    "profile_metrics": {
+        "peaks": {
+            "median_jsd": 0.37636377147545963,
+            "median_norm_jsd": 0.3985424913037058
+        }
+    }
+}
