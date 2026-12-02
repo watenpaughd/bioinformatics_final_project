@@ -1,0 +1,164 @@
+Cool none of it saved...
+
+
+I will grab the code that I used up further
+
+
+Setting up the environment:
+
+conda create -n chrombpnet python=3.8
+conda activate chrombpnet
+conda install -y -c conda-forge -c bioconda samtools bedtools ucsc-bedgraphtobigwig pybigwig meme macs2
+pip install chrombpnet
+
+
+nvidia-smi
+
+
+Making the chrom sizes file:
+
+samtools faidx inputs/croVir4_genome_2026-09-22_v2.fasta
+cut -f1,2 inputs/croVir4_genome_2026-09-22_v2.fasta.fai > inputs/crovir4_chrom.sizes
+
+(downstream kept only the full chromosomes, no unplaced scaffs.)
+
+
+Pooling the 3 individuals:
+
+samtools merge -@ 8 pooled.filt.bam ind1.filt.bam ind2.filt.bam ind3.filt.bam
+samtools index pooled.filt.bam
+
+bedtools bamtobed -i pooled.filt.bam \
+  | awk 'BEGIN{OFS="\t"}{$4="N"; $5=1000; print}' | gzip -nc > pooled.tagAlign.gz
+
+subsampled tagAlign (used for the blacklist coverage):
+zcat pooled.tagAlign.gz | shuf -n <N_READS> | gzip -nc > pooled.sub.tagAlign.gz
+
+
+Calling peaks on the pooled data:
+
+macs2 callpeak -t pooled.tagAlign.gz -f BED -g <EFFECTIVE_GENOME_SIZE> \
+  -n pooled --outdir macs2_pooled \
+  -p 0.01 --shift -75 --extsize 150 --nomodel --keep-dup all --call-summits
+
+and on each individual:
+
+for i in 1 2 3; do
+  macs2 callpeak -t ind${i}.tagAlign.gz -f BED -g <EFFECTIVE_GENOME_SIZE> \
+    -n ind${i} --outdir macs2_ind${i} \
+    -p 0.01 --shift -75 --extsize 150 --nomodel --keep-dup all --call-summits
+done
+
+keeping the pooled peaks that show up in at least 2 of the 3 individuals:
+
+for i in 1 2 3; do
+  bedtools intersect -a macs2_pooled/pooled_peaks.narrowPeak \
+    -b macs2_ind${i}/ind${i}_peaks.narrowPeak -u | cut -f4 | sort -u > hits_ind${i}.txt
+done
+cat hits_ind*.txt | sort | uniq -c | awk '$1>=2{print $2}' > keep_names.txt
+awk 'NR==FNR{k[$1]=1; next} ($4 in k)' keep_names.txt \
+  macs2_pooled/pooled_peaks.narrowPeak > peaks.final.narrowPeak
+wc -l peaks.final.narrowPeak
+
+(total is 219,783)
+
+
+Making splits:
+cut -f1 peaks.final.narrowPeak | sort | uniq -c | awk 'BEGIN{OFS="\t"}{print $2,$1}' | sort -k1,1 > peak_counts.txt
+sort -k1,1 chrom.sizes | join -t $'\t' - peak_counts.txt | sort -k3,3nr > chrom_summary.txt
+cat chrom_summary.txt  
+
+then chrombpnet prep splits 
+set a test and a validation set, i chose ma5 for test and ma4 for validation, based on their approx 5-10% of peaks
+
+mkdir -p splits
+chrombpnet prep splits \
+  -c inputs/crovir4_chrom.sizes \
+  -tcr ma5 \
+  -vcr ma4 \
+  -op splits/fold_0
+
+cat splits/fold_0.json
+
+(everything else in the chrom sizes file ends up in training)
+
+
+making a basic blacklist - regions that are not representative/noisy
+
+bedtools makewindows -g inputs/crovir4_chrom.sizes -w 1000 > windows.bed
+bedtools coverage -a windows.bed -b pooled.sub.tagAlign.gz -counts > cov.bed
+
+THR=$(cut -f4 cov.bed | sort -n | awk '{a[NR]=$1} END{print a[int(NR*0.9999)]}')
+echo $THR
+
+awk -v t=$THR 'BEGIN{OFS="\t"} $4>t {print $1,$2,$3}' cov.bed \
+  | sort -k1,1 -k2,2n | bedtools merge -d 1000 -i - > blacklist.bed
+wc -l blacklist.bed
+
+it failed... so chopped down the bed file:
+CHROM=inputs/crovir4_chrom.sizes
+
+samtools view -h pooled.filt.bam $(cut -f1 $CHROM | tr '\n' ' ') \
+  | awk 'BEGIN{FS=OFS="\t"; while((getline l < "'$CHROM'")>0){split(l,a,"\t"); ok[a[1]]=1}}
+         /^@SQ/{n=$2; sub("SN:","",n); if(!(n in ok)) next}
+         {print}' \
+  | samtools view -b -o pooled.filt.chrom.bam -
+
+samtools index pooled.filt.chrom.bam
+
+(paste the error from the first attempt here)
+
+rerunning the coverage on the chopped bam:
+
+bedtools bamtobed -i pooled.filt.chrom.bam \
+  | bedtools coverage -a windows.bed -b - -counts -sorted -g $CHROM > cov.bed
+
+
+
+checking the blacklist:
+wc -l blacklist.bed
+awk '{s+=$3-$2} END{print s}' blacklist.bed
+bedtools intersect -a blacklist.bed -b <toxin_loci.bed> -u
+bedtools intersect -a blacklist.bed -b <repeats.bed> -u | wc -l
+
+
+Taking the blacklist out of the peaks:
+
+bedtools intersect -v -a peaks.final.narrowPeak -b blacklist.bed > peaks_no_blacklist.bed
+wc -l peaks.final.narrowPeak peaks_no_blacklist.bed
+awk 'NF!=10' peaks_no_blacklist.bed | wc -l
+
+(second one should be 0, narrowPeak needs 10 columns)
+
+
+Now to create the nonpeaks files: 
+
+mkdir -p nonpeaks
+
+chrombpnet prep nonpeaks \
+  -g inputs/croVir4_genome_2026-09-22_v2.fasta \
+  -p macs2_pooled/pooled_peaks.narrowPeak \
+  -c inputs/crovir4_chrom.sizes \
+  -fl splits/fold_0.json \
+  -br blacklist.bed \
+  -o nonpeaks
+
+ls nonpeaks/
+
+(this used pooled_peaks.narrowPeak but the splits and the 219,783 count come from peaks.final.narrowPeak, need to decide which peak file to use here and in training and write it down)
+
+Training chrombpnet with the bias model:
+
+chrombpnet pipeline \
+  -ibam pooled.filt.chrom.bam \
+  -d "ATAC" \
+  -g inputs/croVir4_genome_2026-09-22_v2.fasta \
+  -c inputs/crovir4_chrom.sizes \
+  -p peaks_no_blacklist.bed \
+  -n nonpeaks/sample_negatives.bed \
+  -fl splits/fold_0.json \
+  -b pretrained_bias.h5 \
+  -o chrombpnet_run1/
+
+
+
